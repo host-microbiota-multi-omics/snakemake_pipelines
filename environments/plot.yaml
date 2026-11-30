@@ -1,7 +1,6 @@
 channels:
   - conda-forge
-  - bioconda
-  - defaults
+  - nodefaults
 dependencies:
   - python>=3.9
   - numpy
