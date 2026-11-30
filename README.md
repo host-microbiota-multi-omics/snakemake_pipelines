@@ -81,6 +81,12 @@ module load snakemake/9.9.0 miniconda/py39_25.9.1-1
 snakemake -s 2_genomics.smk --cores 8 --profile .
 ```
 
+If conda fails with a `CondaToSNonInteractiveError` (Terms of Service not accepted for `repo.anaconda.com`), tell conda to use only conda-forge before running snakemake. The environments of this pipeline only need conda-forge and bioconda, so the Anaconda default channels are not required, and this setting changes no configuration file.
+
+```sh
+export CONDA_DEFAULT_CHANNELS=conda-forge
+```
+
 ## 3. Microbial metagenomics (MAG catalogue generation)
 
 ### Get the code
