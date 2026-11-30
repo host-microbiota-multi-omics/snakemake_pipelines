@@ -47,6 +47,19 @@ snakemake -s 1_preprocessing.smk --cores 8 --profile .
 
 ## 2. Host genomics
 
+### Create the environments and scripts in your working directory
+
+The pipeline creates its conda environments (skmer and plotting) from the files below the first time it runs.
+
+```sh
+mkdir environments scripts
+wget -P environments https://raw.githubusercontent.com/host-microbiota-multi-omics/snakemake_pipelines/refs/heads/main/environments/skmer.yaml
+wget -P environments https://raw.githubusercontent.com/host-microbiota-multi-omics/snakemake_pipelines/refs/heads/main/environments/plot.yaml
+wget -P scripts https://raw.githubusercontent.com/host-microbiota-multi-omics/snakemake_pipelines/refs/heads/main/scripts/pcoa_from_distance.py
+wget -P scripts https://raw.githubusercontent.com/host-microbiota-multi-omics/snakemake_pipelines/refs/heads/main/scripts/heatmap_from_distance.py
+wget -P scripts https://raw.githubusercontent.com/host-microbiota-multi-omics/snakemake_pipelines/refs/heads/main/scripts/reads_per_sample.py
+```
+
 ### Get the code
 
 ```sh
