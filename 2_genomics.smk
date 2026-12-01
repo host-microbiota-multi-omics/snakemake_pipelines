@@ -98,7 +98,7 @@ rule seq_depth:
         runtime=lambda wildcards, input, attempt: max(15, int(input.size_mb / 50) * 2 ** (attempt - 1))
     shell:
         """
-        python {params.script} --out {output} {input}
+        PYTHONNOUSERSITE=1 PYTHONPATH= python {params.script} --out {output} {input}
         """
 
 rule skmer_pcoa:
@@ -119,7 +119,7 @@ rule skmer_pcoa:
         runtime=lambda wildcards, input, attempt: 15
     shell:
         """
-        python {params.script} --dist {input} --out-prefix {params.outputbase}
+        PYTHONNOUSERSITE=1 PYTHONPATH= python {params.script} --dist {input} --out-prefix {params.outputbase}
         """
 
 rule skmer_heatmap:
@@ -137,5 +137,5 @@ rule skmer_heatmap:
         runtime=lambda wildcards, input, attempt: 15
     shell:
         """
-        python {params.script} --dist {input} --out {output}
+        PYTHONNOUSERSITE=1 PYTHONPATH= python {params.script} --dist {input} --out {output}
         """

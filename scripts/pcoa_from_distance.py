@@ -121,7 +121,11 @@ def classical_pcoa(D: np.ndarray, n_components: int = 2):
 
     # Select components
     k = min(n_components, coords_full.shape[1])
-    coords = coords_full[:, :k]
+    coords = coords_full[:, :k].copy()
+    # Eigenvector signs are arbitrary: fix them so reruns give the same orientation
+    for j in range(coords.shape[1]):
+        if coords[np.argmax(np.abs(coords[:, j])), j] < 0:
+            coords[:, j] = -coords[:, j]
     return coords, eigvals, explained
 
 def load_metadata(path, sample_col="sample"):
@@ -138,6 +142,8 @@ def plot_scatter(scores: pd.DataFrame,
                  title="PCoA"):
     xlab = f"PCoA1 ({explained[0]*100:.1f}% var)"
     ylab = f"PCoA2 ({explained[1]*100:.1f}% var)" if len(explained) > 1 else "PCoA2"
+    if scores.shape[1] < 2:
+        raise ValueError("At least 2 PCoA components are needed to draw the plot.")
     fig, ax = plt.subplots(figsize=(6, 5))
 
     if meta is not None and color_by and color_by in meta.columns:
@@ -155,6 +161,8 @@ def plot_scatter(scores: pd.DataFrame,
     for name, (x, y) in scores.iloc[:, :2].iterrows():
         ax.text(x, y, f" {name}", fontsize=7, va="center")
 
+    # Equal scaling keeps distances on the plot comparable between the two axes
+    ax.set_aspect("equal", adjustable="datalim")
     ax.set_xlabel(xlab)
     ax.set_ylabel(ylab)
     ax.set_title(title)
@@ -178,6 +186,8 @@ def main():
     args = ap.parse_args()
 
     dist_df = read_distance_matrix(args.dist)
+    if dist_df.shape[0] < 3:
+        raise ValueError(f"At least 3 samples are needed for a PCoA (found {dist_df.shape[0]}).")
     D = dist_df.values.astype(float)
 
     coords, eigvals, explained = classical_pcoa(D, n_components=args.n_components)

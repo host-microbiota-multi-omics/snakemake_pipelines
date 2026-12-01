@@ -73,70 +73,107 @@ def read_distance_matrix(path: str) -> pd.DataFrame:
 
 # -------- Plotting --------
 
+def _draw_dendrogram(ax, dn, orientation: str):
+    """
+    Draw a precomputed dendrogram (scipy dict, no_plot=True) on `ax` in heatmap
+    coordinates: leaf i sits at i + 0.5 along the leaf axis, so it lines up with
+    cell i of an imshow with extent (0, n, n, 0).
+
+    orientation="top":  root at the top, leaves touching the heatmap below.
+    orientation="left": root at the left, leaves touching the heatmap on the right.
+    """
+    for ic, dc in zip(dn["icoord"], dn["dcoord"]):
+        pos = [(v - 5.0) / 10.0 + 0.5 for v in ic]  # scipy puts leaf i at 5 + 10*i
+        if orientation == "top":
+            ax.plot(pos, dc, color="black", lw=1.0, solid_capstyle="butt")
+        else:
+            ax.plot(dc, pos, color="black", lw=1.0, solid_capstyle="butt")
+    height = max(max(dc) for dc in dn["dcoord"]) if dn["dcoord"] else 1.0
+    height = height if height > 0 else 1.0
+    if orientation == "top":
+        ax.set_ylim(0, height * 1.05)
+    else:
+        ax.set_xlim(height * 1.05, 0)  # root on the left, leaves (distance 0) on the right
+    for side in ("top", "right", "bottom", "left"):
+        ax.spines[side].set_visible(False)
+    # The axes are shared with the heatmap: hide ticks without touching its tick set
+    ax.tick_params(left=False, right=False, top=False, bottom=False,
+                   labelleft=False, labelright=False, labeltop=False, labelbottom=False)
+
+
 def plot_clustered_heatmap(dist: pd.DataFrame,
-                           Z_rows,
-                           Z_cols,
+                           Z,
                            out_path: Path,
                            cmap: str = "viridis",
                            vmin: float | None = None,
                            vmax: float | None = None,
                            title: str = "Hierarchical clustering heatmap",
                            show_ticks: bool = True):
-    """Create dendrograms + heatmap (matplotlib only) and save to out_path."""
-    # Compute leaf orders (without drawing)
-    row_leaves = dendrogram(Z_rows, no_plot=True)["leaves"]
-    col_leaves = dendrogram(Z_cols, no_plot=True)["leaves"]
+    """
+    Dendrograms + heatmap in one coordinate system (matplotlib only).
 
-    # Reorder matrix
-    dist_re = dist.iloc[row_leaves, :].iloc[:, col_leaves]
-    n = dist_re.shape[0]
+    The tree on top and the tree on the left share their axes with the heatmap,
+    the colorbar lives in its own grid cell, and the leaf order of the trees is
+    checked against the matrix, so trees cannot be flipped or misaligned.
+    """
+    labels = [str(x) for x in dist.index]
+    n = len(labels)
 
-    # Figure geometry scales with n but caps to avoid monster figures
-    heat_size = min(max(4, 0.25 * n), 12)     # inches
-    dend_size = min(max(1.5, 0.08 * n), 3.5)  # inches
+    dn = dendrogram(Z, labels=labels, no_plot=True)
+    order = dn["leaves"]
 
-    fig = plt.figure(figsize=(dend_size + heat_size + 0.8,
-                              dend_size + heat_size + 0.6))
-    gs = gridspec.GridSpec(nrows=2, ncols=2,
-                           width_ratios=[dend_size, heat_size],
+    # The order of the tree leaves must be the order of the heatmap rows/columns
+    dist_re = dist.iloc[order, :].iloc[:, order]
+    if list(dn["ivl"]) != [str(x) for x in dist_re.index] or \
+       list(dn["ivl"]) != [str(x) for x in dist_re.columns]:
+        raise RuntimeError("Dendrogram leaf order does not match the heatmap order.")
+    if len(dn["icoord"]) != n - 1:
+        raise RuntimeError("Dendrogram does not contain n-1 merges.")
+
+    heat_size = min(max(4.0, 0.3 * n), 12.0)  # inches
+    dend_size = min(max(1.2, 0.08 * n), 3.0)  # inches
+    cbar_size = 0.25
+    label_pad = 1.0  # room for the row labels, which sit between the heatmap and the colorbar
+
+    fig = plt.figure(figsize=(dend_size + heat_size + label_pad + cbar_size + 0.8,
+                              dend_size + heat_size + 1.6))
+    gs = gridspec.GridSpec(nrows=2, ncols=4,
+                           width_ratios=[dend_size, heat_size, label_pad, cbar_size],
                            height_ratios=[dend_size, heat_size],
-                           wspace=0.02, hspace=0.02)
+                           wspace=0.03, hspace=0.03)
 
-    # Top dendrogram (columns)
-    ax_col = fig.add_subplot(gs[0, 1])
-    dendrogram(Z_cols, ax=ax_col, color_threshold=None, no_labels=True)
-    ax_col.set_xticks([])
-    ax_col.set_yticks([])
-
-    # Left dendrogram (rows)
-    ax_row = fig.add_subplot(gs[1, 0])
-    dendrogram(Z_rows, ax=ax_row, orientation="right", color_threshold=None, no_labels=True)
-    ax_row.set_xticks([])
-    ax_row.set_yticks([])
-
-    # Heatmap
     ax_heat = fig.add_subplot(gs[1, 1])
-    im = ax_heat.imshow(dist_re.values, aspect="auto", origin="lower",
-                        interpolation="nearest", cmap=cmap, vmin=vmin, vmax=vmax)
+    ax_col = fig.add_subplot(gs[0, 1], sharex=ax_heat)
+    ax_row = fig.add_subplot(gs[1, 0], sharey=ax_heat)
+    ax_cbar = fig.add_subplot(gs[1, 3])
+
+    # Row 0 at the top; cell i spans [i, i+1] on both axes
+    im = ax_heat.imshow(dist_re.values, aspect="auto", origin="upper",
+                        extent=(0, n, n, 0), interpolation="nearest",
+                        cmap=cmap, vmin=vmin, vmax=vmax)
+    ax_heat.set_xlim(0, n)
+    ax_heat.set_ylim(n, 0)
+
+    _draw_dendrogram(ax_col, dn, "top")
+    _draw_dendrogram(ax_row, dn, "left")
 
     if show_ticks:
-        ax_heat.set_xticks(np.arange(n))
+        ticks = np.arange(n) + 0.5
+        ax_heat.set_xticks(ticks)
         ax_heat.set_xticklabels(dist_re.columns, rotation=90, fontsize=7)
-        ax_heat.set_yticks(np.arange(n))
+        ax_heat.set_yticks(ticks)
+        ax_heat.yaxis.tick_right()
         ax_heat.set_yticklabels(dist_re.index, fontsize=7)
     else:
         ax_heat.set_xticks([])
         ax_heat.set_yticks([])
 
-    ax_heat.set_title(title, fontsize=10, pad=6)
+    cb = fig.colorbar(im, cax=ax_cbar)
+    cb.set_label("Distance")
 
-    # Robust colorbar (avoids axes_grid1 sizing issues)
-    cb = fig.colorbar(im, ax=ax_heat, fraction=0.046, pad=0.04)
-    cb.set_label("Distance", rotation=90)
-
-    fig.tight_layout()
+    fig.suptitle(title, fontsize=10)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=180)
+    fig.savefig(out_path, dpi=180, bbox_inches="tight")
     plt.close(fig)
 
 # -------- Main --------
@@ -163,6 +200,8 @@ def main():
     dist_df = read_distance_matrix(args.dist)
     A = dist_df.values.astype(float)
     n = A.shape[0]
+    if n < 3:
+        raise ValueError(f"At least 3 samples are needed for hierarchical clustering (found {n}).")
 
     # Default color scale: [0, max off-diagonal]
     vmin = 0.0 if args.vmin is None else float(args.vmin)
@@ -185,7 +224,7 @@ def main():
     # Plot
     out_path = Path(args.out)
     plot_clustered_heatmap(
-        dist=dist_df, Z_rows=Z, Z_cols=Z, out_path=out_path,
+        dist=dist_df, Z=Z, out_path=out_path,
         cmap=args.cmap, vmin=vmin, vmax=vmax,
         title=args.title, show_ticks=not args.no_ticklabels
     )
