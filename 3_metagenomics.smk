@@ -92,7 +92,6 @@ rule assembly_map_depth:
         """
         module load metabat2/2.17
         jgi_summarize_bam_contig_depths --outputDepth {output.metabat2} {input}
-        cut -f1,3 {output.metabat2} | tail -n+2 > {output.maxbin2}
         """
 
 rule metabat2:

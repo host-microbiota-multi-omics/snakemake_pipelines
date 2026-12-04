@@ -164,5 +164,8 @@ nano 5_metagenomics3.yaml
 ```sh
 screen -r hmmo
 module load snakemake/9.9.0 miniconda/py39_25.9.1-1
+export CONDA_DEFAULT_CHANNELS=conda-forge
 snakemake -s 5_metagenomics3.smk --cores 8 --profile .
 ```
+
+The `export` line avoids the `CondaToSNonInteractiveError` (Terms of Service not accepted for `repo.anaconda.com`) when snakemake builds the gtdbtk environment.
