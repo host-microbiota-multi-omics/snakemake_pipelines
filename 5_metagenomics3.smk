@@ -55,22 +55,40 @@ rule prodigal:
         prodigal -i {input} -o {output.gff} -d {output.nt} -a {output.aa} -p single
         """
 
+rule kofam_db:
+    output:
+        hmm=f"{WORKDIR}/profiles/kofams.hmm",
+        index=f"{WORKDIR}/profiles/kofams.hmm.h3m"
+    params:
+        profiledir=f"{WORKDIR}/profiles"
+    threads: 1
+    resources:
+        mem_mb=8 * 1024,
+        runtime=60
+    shell:
+        """
+        module load hmmer/3.3.2
+        find {params.profiledir} -type f -name 'K*.hmm' | sort | xargs cat > {output.hmm}
+        hmmpress -f {output.hmm}
+        """
+
 rule kegg:
     input:
-        f"{WORKDIR}/metagenomics/prodigal/{{mag}}.faa"
+        faa=f"{WORKDIR}/metagenomics/prodigal/{{mag}}.faa",
+        db=f"{WORKDIR}/profiles/kofams.hmm.h3m"
     output:
         txt=f"{WORKDIR}/metagenomics/kegg/{{mag}}.txt",
         tsv=f"{WORKDIR}/metagenomics/kegg/{{mag}}.tsv"
     params:
-        db="/projects/course_1/apps/kofams"
+        db=f"{WORKDIR}/profiles/kofams.hmm"
     resources:
-        mem_mb=lambda wildcards, input, attempt: max(8*1024, int(input.size_mb * 1024 * 4) * 2 ** (attempt - 1)),
-        runtime=lambda wildcards, input, attempt: max(20, int(input.size_mb * 100) * 2 ** (attempt - 1))
+        mem_mb=lambda wildcards, input, attempt: max(8*1024, int(os.path.getsize(input.faa) / 1024**2 * 1024 * 4) * 2 ** (attempt - 1)),
+        runtime=lambda wildcards, input, attempt: max(20, int(os.path.getsize(input.faa) / 1024**2 * 100) * 2 ** (attempt - 1))
     threads: 1
     shell:
         """
         module load hmmer/3.3.2
-        hmmscan -o {output.txt} --tblout {output.tsv} -E 1e-10 --noali {params.db} {input}
+        hmmscan -o {output.txt} --tblout {output.tsv} -E 1e-10 --noali {params.db} {input.faa}
         """
 
 rule merge_kegg:

@@ -153,6 +153,16 @@ wget https://raw.githubusercontent.com/host-microbiota-multi-omics/snakemake_pip
 wget https://raw.githubusercontent.com/host-microbiota-multi-omics/snakemake_pipelines/refs/heads/main/5_metagenomics3.yaml
 ```
 
+### Download the KEGG KOfam profiles into your working directory
+
+```sh
+wget https://www.genome.jp/ftp/db/kofam/profiles.tar.gz
+tar -xzf profiles.tar.gz
+rm profiles.tar.gz
+```
+
+This creates the `profiles` folder, which the pipeline concatenates and indexes (`hmmpress`) into `profiles/kofams.hmm` before annotating the MAGs.
+
 ### Prepare the config file with the paths
 
 ```sh
