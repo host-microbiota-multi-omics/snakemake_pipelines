@@ -137,13 +137,10 @@ snakemake -s 4_metagenomics2.smk --cores 8 --profile .
 
 ## 5. Microbial metagenomics (MAG annotation)
 
-### Create the gtdbtk environment in your working directory
+### Add the gtdbtk environment yaml to the environments directory
 
 ```sh
-mkdir environments
-cd environments
-wget https://raw.githubusercontent.com/host-microbiota-multi-omics/snakemake_pipelines/refs/heads/main/environments/gtdbtk.yaml
-cd ..
+wget -P environments https://raw.githubusercontent.com/host-microbiota-multi-omics/snakemake_pipelines/refs/heads/main/environments/gtdbtk.yaml
 ```
 
 ### Get the code
