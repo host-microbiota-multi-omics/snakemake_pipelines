@@ -138,7 +138,7 @@ snakemake -s 4_metagenomics2.smk --cores 8 --profile .
 ### Add the gtdbtk environment yaml to the environments directory
 
 ```sh
-wget -P environments https://raw.githubusercontent.com/host-microbiota-multi-omics/snakemake_pipelines/refs/heads/main/environments/gtdbtk.yaml
+wget https://raw.githubusercontent.com/host-microbiota-multi-omics/snakemake_pipelines/refs/heads/main/environments/gtdbtk.yaml
 ```
 
 ### Get the code
